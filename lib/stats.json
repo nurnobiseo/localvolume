@@ -1,0 +1,111 @@
+{
+  "total": 4040,
+  "cities": 83,
+  "categories": 421,
+  "states": 10,
+  "labelCounts": {
+    "modelled": 2001,
+    "estimated": 2039
+  },
+  "actualWithValue": 192,
+  "avgConfidence": 0.495,
+  "medianVolume": 9843,
+  "maxVolume": 998803,
+  "minVolume": 103,
+  "topCities": [
+    [
+      "Colorado Springs",
+      71
+    ],
+    [
+      "Las Vegas",
+      67
+    ],
+    [
+      "Bakersfield",
+      65
+    ],
+    [
+      "Anchorage",
+      64
+    ],
+    [
+      "Milwaukee",
+      64
+    ],
+    [
+      "Anaheim",
+      61
+    ],
+    [
+      "Riverside",
+      61
+    ],
+    [
+      "Lincoln",
+      59
+    ],
+    [
+      "Washington DC",
+      58
+    ],
+    [
+      "Baltimore",
+      57
+    ]
+  ],
+  "topCategories": [
+    [
+      "bed frame",
+      21
+    ],
+    [
+      "immigration lawyer",
+      18
+    ],
+    [
+      "data engineering",
+      17
+    ],
+    [
+      "trash bags",
+      17
+    ],
+    [
+      "backpack",
+      17
+    ],
+    [
+      "virus removal",
+      16
+    ],
+    [
+      "notary",
+      16
+    ],
+    [
+      "content marketing",
+      16
+    ],
+    [
+      "faucet",
+      15
+    ],
+    [
+      "pet bed",
+      15
+    ]
+  ],
+  "statesList": [
+    "CA",
+    "FL",
+    "GA",
+    "IL",
+    "MI",
+    "NC",
+    "NY",
+    "OH",
+    "PA",
+    "TX"
+  ]
+}
