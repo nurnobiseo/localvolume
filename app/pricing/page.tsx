@@ -8,7 +8,9 @@ const INCLUDED = [
   "Categories — 421 service categories with averages",
   "Search History — saved in your browser",
   "CSV export on every results page",
-  "Google Autocomplete suggestions (free endpoint)",
+  "Dataset-only keyword suggestions — no external API",
+  "Keyword detail pages with related, long-tail and idea lists",
+  "My Collection — star keywords, export CSV",
   "Volume labels (ACTUAL / ESTIMATED / MODELLED) with confidence scores",
   "No account needed for any of the above",
 ];
