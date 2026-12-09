@@ -14,6 +14,7 @@ const NAV = [
   { href: "/bulk", label: "Bulk Search" },
   { href: "/opportunities", label: "Opportunities" },
   { href: "/categories", label: "Categories" },
+  { href: "/collection", label: "My Collection" },
   { section: "Account" },
   { href: "/history", label: "Search History" },
   { href: "/pricing", label: "Pricing — Free" },
