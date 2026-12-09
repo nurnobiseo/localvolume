@@ -13,6 +13,12 @@ body {
   line-height: 1.55;
 }
 
+/* Never allow page-level horizontal scroll on phones. `clip` (not hidden)
+ * keeps sticky positioning working. Tables scroll inside their own wrappers. */
+html, body {
+  overflow-x: clip;
+}
+
 .tnum {
   font-variant-numeric: tabular-nums;
 }

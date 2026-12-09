@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import MobileNav from "../components/MobileNav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen bg-paper text-ink antialiased">
-        <header className="bg-navy text-white">
+        <header className="relative bg-navy text-white">
           <div className="mx-auto flex max-w-[1400px] items-center gap-6 px-4 py-3">
             <Link href="/" className="flex items-baseline gap-2">
               <span className="inline-block h-3 w-3 bg-accent" aria-hidden />
@@ -45,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <span className="hidden text-xs text-white/70 md:inline">
               USA local keyword volume intelligence
             </span>
-            <nav className="ml-auto flex items-center gap-1 text-[13px]">
+            <nav className="ml-auto hidden items-center gap-1 text-[13px] md:flex">
               <Link href="/search" className="px-2 py-1 hover:bg-navyLight">Keyword Search</Link>
               <Link href="/bulk" className="px-2 py-1 hover:bg-navyLight">Bulk</Link>
               <Link href="/opportunities" className="px-2 py-1 hover:bg-navyLight">Opportunities</Link>
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Sign up free
               </Link>
             </nav>
+            <MobileNav />
           </div>
         </header>
 
