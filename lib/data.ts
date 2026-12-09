@@ -203,14 +203,28 @@ export function getRelatedKeywords(row: KeywordRow, n = 10): KeywordRow[] {
  *  from the dataset — NOT Google's "People also search for" box. */
 export function getPeopleAlsoSearch(row: KeywordRow, n = 10): KeywordRow[] {
   const tokens = tokenize(row.kw);
-  return KEYWORDS
-    .filter((r) => {
-      if (r.id === row.id) return false;
-      const hay = tokenize(r.kw);
-      return tokens.some((t) => hay.includes(t)) || r.cat === row.cat;
-    })
-    .sort((a, b) => displayVolume(b) - displayVolume(a))
-    .slice(0, n);
+  // Never repeat the Related widget: exclude every row it already shows.
+  const relatedIds = new Set(getRelatedKeywords(row, 10).map((r) => r.id));
+  const sharesToken = (r: KeywordRow) => {
+    const hay = tokenize(r.kw);
+    return tokens.some((t) => hay.includes(t));
+  };
+  // First: adjacent topics — rows sharing a word with the seed but from a
+  // different category and a different city.
+  const adjacent = KEYWORDS.filter(
+    (r) =>
+      r.id !== row.id &&
+      !relatedIds.has(r.id) &&
+      sharesToken(r) &&
+      r.cat !== row.cat &&
+      r.city !== row.city,
+  ).sort((a, b) => displayVolume(b) - displayVolume(a));
+  // Backfill: same-category rows not already shown in Related.
+  const adjacentIds = new Set(adjacent.map((r) => r.id));
+  const backfill = KEYWORDS.filter(
+    (r) => r.id !== row.id && !relatedIds.has(r.id) && !adjacentIds.has(r.id) && r.cat === row.cat,
+  ).sort((a, b) => displayVolume(b) - displayVolume(a));
+  return [...adjacent, ...backfill].slice(0, n);
 }
 
 /** "Long-tail keywords": dataset keywords containing the seed's service
