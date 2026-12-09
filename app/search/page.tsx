@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import SearchBox from "../../components/SearchBox";
-import { CITIES, STATS } from "../../lib/data";
+import { WidgetList } from "../../components/KeywordWidgets";
+import { CITIES, STATS, findBestMatch, getLongTailKeywords, getPeopleAlsoSearch, getRelatedKeywords } from "../../lib/data";
 import { DataNote, KeywordTable, PageHead } from "../../components/ui";
 import type { KeywordRow } from "../../lib/data";
 
@@ -30,6 +31,10 @@ function SearchInner() {
   const [loading, setLoading] = useState(false);
   const [offset, setOffset] = useState(0);
   const limit = 100;
+
+  // The closest dataset keyword to the query — its related keywords are shown
+  // below the results, like on the keyword detail page.
+  const best = useMemo(() => (q ? findBestMatch(q) : null), [q]);
 
   useEffect(() => { setOffset(0); }, [q, city, state, cat, label, sort]);
 
@@ -139,6 +144,37 @@ function SearchInner() {
           </button>
           <span className="text-muted">Page {Math.floor(offset / limit) + 1} of {Math.ceil(total / limit)}</span>
         </div>
+      )}
+
+      {best && (
+        <section className="mt-8">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-navy">Relevant keywords</h2>
+            <Link
+              href={`/keyword?q=${encodeURIComponent(best.kw)}`}
+              className="text-[13px] font-semibold text-accent hover:underline"
+            >
+              See full detail for “{best.kw}” →
+            </Link>
+          </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <WidgetList
+              title="Related keywords"
+              note="Same category and/or same city, ranked by volume."
+              rows={getRelatedKeywords(best, 10)}
+            />
+            <WidgetList
+              title="People also search for"
+              note="Dataset rows sharing a word or the category — derived from the dataset, not Google's “People also search for”."
+              rows={getPeopleAlsoSearch(best, 10)}
+            />
+            <WidgetList
+              title="Long-tail keywords"
+              note={`Keywords containing “${best.cat}” with 3+ words, ranked by volume.`}
+              rows={getLongTailKeywords(best, 10)}
+            />
+          </div>
+        </section>
       )}
 
       <div className="mt-6">
