@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { confidenceWord, displayVolume, fmt, type KeywordRow, type VolumeLabel } from "../lib/data";
+import SaveButton from "./SaveButton";
 
 /* Shared presentational pieces — plain, dense, tool-like. No decoration. */
 
@@ -58,6 +59,7 @@ export function KeywordTable({ rows, showOpportunity = false }: { rows: KeywordR
       <table className="data-table">
         <thead>
           <tr>
+            <th></th>
             <th>Keyword</th>
             <th>Category</th>
             <th>City</th>
@@ -77,8 +79,11 @@ export function KeywordTable({ rows, showOpportunity = false }: { rows: KeywordR
             const vol = displayVolume(r);
             return (
               <tr key={r.id}>
+                <td>
+                  <SaveButton kw={r.kw} volume={vol} diff={r.diff} />
+                </td>
                 <td className="font-medium">
-                  <Link href={`/search?q=${encodeURIComponent(r.kw)}`} className="text-navy hover:underline">
+                  <Link href={`/keyword?q=${encodeURIComponent(r.kw)}`} className="text-navy hover:underline">
                     {r.kw}
                   </Link>
                   {r.va !== null && (

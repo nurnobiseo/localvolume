@@ -2,8 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-/** Main search box: keyword + city + state, with live Google Autocomplete
- *  suggestions (free endpoint, via /api/suggestions) and local fallback. */
+/** Main search box: keyword + city + state, with dataset-only autocomplete
+ *  suggestions (via /api/suggestions — the bundled dataset, no external API). */
 export default function SearchBox({ cities, states, initialQ = "", initialCity = "", initialState = "" }: {
   cities: string[];
   states: string[];
@@ -100,7 +100,7 @@ export default function SearchBox({ cities, states, initialQ = "", initialCity =
       </div>
       <p className="mt-2 text-xs text-muted">
         Searches 4,040 USA local keywords in the seed dataset. No login needed. Suggestions come
-        from Google Autocomplete (free endpoint); if it fails, local matches are used instead.
+        from the dataset only — no Google Autocomplete, no external API.
       </p>
     </form>
   );
