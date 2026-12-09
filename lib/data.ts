@@ -128,21 +128,138 @@ export function findBestMatch(keyword: string): KeywordRow | null {
   return [...partial].sort((a, b) => displayVolume(b) - displayVolume(a))[0];
 }
 
+/** Split a keyword into lowercase word tokens. */
+export function tokenize(s: string): string[] {
+  return s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/** Dataset-only suggestions, in tiers, each tier ranked by volume:
+ *  1. keyword starts with the query
+ *  2. keyword contains the query
+ *  3. every query token appears in the keyword (e.g. "deck plano")
+ *  4. any single query token appears in the keyword
+ *  No external API, no Google Autocomplete — the bundled dataset only. */
 export function suggestLocal(q: string, n = 10): string[] {
   const needle = q.trim().toLowerCase();
   if (!needle) return [];
+  const tokens = needle.split(/\s+/).filter(Boolean);
+  const byVol = (a: KeywordRow, b: KeywordRow) => displayVolume(b) - displayVolume(a);
+  const seen = new Set<string>();
   const out: string[] = [];
-  for (const r of KEYWORDS) {
-    if (r.kw.toLowerCase().startsWith(needle)) {
-      out.push(r.kw);
-      if (out.length >= n) return out;
+  const push = (rows: KeywordRow[]) => {
+    for (const r of [...rows].sort(byVol)) {
+      if (out.length >= n) return;
+      if (!seen.has(r.kw)) {
+        seen.add(r.kw);
+        out.push(r.kw);
+      }
     }
+  };
+  push(KEYWORDS.filter((r) => r.kw.toLowerCase().startsWith(needle)));
+  push(KEYWORDS.filter((r) => r.kw.toLowerCase().includes(needle)));
+  if (tokens.length > 1) {
+    push(
+      KEYWORDS.filter((r) => {
+        const hay = r.kw.toLowerCase();
+        return tokens.every((t) => hay.includes(t));
+      }),
+    );
   }
-  for (const r of KEYWORDS) {
-    if (out.length >= n) break;
-    if (r.kw.toLowerCase().includes(needle) && !out.includes(r.kw)) out.push(r.kw);
-  }
+  push(
+    KEYWORDS.filter((r) => {
+      const hay = r.kw.toLowerCase();
+      return tokens.some((t) => hay.includes(t));
+    }),
+  );
   return out;
+}
+
+/** Lexical similarity between a seed keyword and another dataset row, 0–1.
+ *  Jaccard similarity on word tokens, +0.15 when the category matches and
+ *  +0.15 when the city matches (capped at 1). This is a lexical score only —
+ *  it is NOT SERP overlap, which is not in the dataset. */
+export function similarity(seed: KeywordRow, row: KeywordRow): number {
+  const a = new Set(tokenize(seed.kw));
+  const b = new Set(tokenize(row.kw));
+  let inter = 0;
+  for (const t of a) if (b.has(t)) inter++;
+  const union = new Set([...a, ...b]).size;
+  let sim = union === 0 ? 0 : inter / union;
+  if (row.cat === seed.cat) sim += 0.15;
+  if (row.city === seed.city) sim += 0.15;
+  return Math.min(1, sim);
+}
+
+/** "Related keywords": same category and/or same city, ranked by volume. */
+export function getRelatedKeywords(row: KeywordRow, n = 10): KeywordRow[] {
+  return KEYWORDS
+    .filter((r) => r.id !== row.id && (r.cat === row.cat || r.city === row.city))
+    .sort((a, b) => displayVolume(b) - displayVolume(a))
+    .slice(0, n);
+}
+
+/** "People also search for": dataset rows sharing a word with the seed
+ *  keyword, or in the same category, ranked by volume. These are derived
+ *  from the dataset — NOT Google's "People also search for" box. */
+export function getPeopleAlsoSearch(row: KeywordRow, n = 10): KeywordRow[] {
+  const tokens = tokenize(row.kw);
+  return KEYWORDS
+    .filter((r) => {
+      if (r.id === row.id) return false;
+      const hay = tokenize(r.kw);
+      return tokens.some((t) => hay.includes(t)) || r.cat === row.cat;
+    })
+    .sort((a, b) => displayVolume(b) - displayVolume(a))
+    .slice(0, n);
+}
+
+/** "Long-tail keywords": dataset keywords containing the seed's service
+ *  phrase with 3 or more words, ranked by volume. */
+export function getLongTailKeywords(row: KeywordRow, n = 10): KeywordRow[] {
+  const phrase = row.cat.toLowerCase();
+  return KEYWORDS
+    .filter((r) => {
+      if (r.id === row.id) return false;
+      if (!r.kw.toLowerCase().includes(phrase)) return false;
+      return r.kw.trim().split(/\s+/).length >= 3;
+    })
+    .sort((a, b) => displayVolume(b) - displayVolume(a))
+    .slice(0, n);
+}
+
+export interface KeywordIdea {
+  row: KeywordRow;
+  /** Lexical similarity to the seed keyword, 0–1. NOT SERP overlap. */
+  similarity: number;
+}
+
+/** Keyword ideas: every other dataset row with any lexical similarity to
+ *  the seed, best similarity first (ties broken by volume). */
+export function getKeywordIdeas(row: KeywordRow, limit = 200): KeywordIdea[] {
+  return KEYWORDS.filter((r) => r.id !== row.id)
+    .map((r) => ({ row: r, similarity: similarity(row, r) }))
+    .filter((i) => i.similarity > 0)
+    .sort(
+      (a, b) =>
+        b.similarity - a.similarity || displayVolume(b.row) - displayVolume(a.row),
+    )
+    .slice(0, limit);
+}
+
+/** Same service (category) in other cities, ranked by volume. */
+export function getSameServiceOtherCities(row: KeywordRow, n = 8): KeywordRow[] {
+  return KEYWORDS
+    .filter((r) => r.id !== row.id && r.cat === row.cat && r.city !== row.city)
+    .sort((a, b) => displayVolume(b) - displayVolume(a))
+    .slice(0, n);
+}
+
+/** Same city, other services (categories), ranked by volume. */
+export function getSameCityOtherServices(row: KeywordRow, n = 8): KeywordRow[] {
+  return KEYWORDS
+    .filter((r) => r.id !== row.id && r.city === row.city && r.cat !== row.cat)
+    .sort((a, b) => displayVolume(b) - displayVolume(a))
+    .slice(0, n);
 }
 
 export interface CategoryAgg {
