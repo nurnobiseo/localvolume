@@ -18,20 +18,49 @@ export default function SearchBox({ cities, states, initialQ = "", initialCity =
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Suggestions are only fetched after the user actually types. Without this,
+  // the effect runs on mount with initialQ (keyword/search pages pass it) and
+  // the dropdown opens by itself and stays open, covering the content.
+  const userTyped = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!userTyped.current) return;
     if (timer.current) clearTimeout(timer.current);
-    if (q.trim().length < 2) { setSuggestions([]); return; }
+    if (q.trim().length < 2) { setSuggestions([]); setOpen(false); return; }
     timer.current = setTimeout(async () => {
       try {
         const res = await fetch(`/api/suggestions?q=${encodeURIComponent(q.trim())}`);
         const data = await res.json();
-        setSuggestions(Array.isArray(data.suggestions) ? data.suggestions.slice(0, 8) : []);
-        setOpen(true);
-      } catch { setSuggestions([]); }
+        const list = Array.isArray(data.suggestions) ? data.suggestions.slice(0, 8) : [];
+        setSuggestions(list);
+        // Only open while the user is still typing in this input.
+        if (list.length > 0 && document.activeElement === inputRef.current) setOpen(true);
+        else setOpen(false);
+      } catch { setSuggestions([]); setOpen(false); }
     }, 300);
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [q]);
+
+  // Close on outside tap/click and on Escape.
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        inputRef.current?.blur();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   const go = (keyword?: string) => {
     const params = new URLSearchParams();
@@ -49,10 +78,11 @@ export default function SearchBox({ cities, states, initialQ = "", initialCity =
       className="border border-line bg-white p-3"
     >
       <div className="flex flex-col gap-2 md:flex-row">
-        <div className="relative flex-1">
+        <div ref={wrapRef} className="relative flex-1">
           <input
+            ref={inputRef}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { userTyped.current = true; setQ(e.target.value); }}
             onFocus={() => { if (suggestions.length > 0) setOpen(true); }}
             onBlur={() => setTimeout(() => setOpen(false), 150)}
             placeholder="Keyword — e.g. plumber, seo service, deck builder…"
@@ -94,7 +124,7 @@ export default function SearchBox({ cities, states, initialQ = "", initialCity =
           <option value="">All states</option>
           {states.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
-        <button type="submit" className="bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accentDark">
+        <button type="submit" className="w-full bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accentDark md:w-auto">
           Search
         </button>
       </div>
