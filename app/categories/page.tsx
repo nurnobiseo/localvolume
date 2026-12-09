@@ -34,7 +34,7 @@ export default function CategoriesPage() {
                 <td className="num tnum">{fmt(c.avgVolume)}</td>
                 <td className="num tnum">{c.avgDifficulty}</td>
                 <td>
-                  <Link href={`/search?q=${encodeURIComponent(c.topKeyword)}`} className="text-navy hover:underline">
+                  <Link href={`/keyword?q=${encodeURIComponent(c.topKeyword)}`} className="text-navy hover:underline">
                     {c.topKeyword}
                   </Link>
                 </td>
